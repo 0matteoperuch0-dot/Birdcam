@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BirdCam · Test cloud Pixel</title>
+<title>BirdCam · Galleria Pixel 1.2</title>
 <style>body{font:16px system-ui;background:#0b1e17;color:#e9f3ea;margin:0;padding:16px}main{max-width:700px;margin:auto}section{background:#183226;padding:16px;border-radius:12px;margin:14px 0}button,input{font:inherit;padding:11px;border-radius:8px;margin:4px 0}button{background:#b4e9ad;color:#10261a;border:0}input{max-width:95%}input[type=email],input[type=password]{display:block;width:95%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:#0a2419;padding:7px;border-radius:8px}.tile img{width:100%;aspect-ratio:4/3;object-fit:cover}.tile button{font-size:13px;padding:8px}.muted{color:#c2d1c6;font-size:14px}.status{white-space:pre-wrap;overflow-wrap:anywhere}label[hidden]{display:none!important}</style></head>
-<body><main><h2>🐦 BirdCam · Test cloud dal Pixel</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
+<body><main><h2>🐦 BirdCam · Galleria Pixel 1.2</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
 <section id="auth"><h3>Accesso privato</h3><input id="email" type="email" autocomplete="email" placeholder="Email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><label style="display:flex;align-items:center;gap:8px;margin:10px 0;max-width:100%"><input id="keepLogged" type="checkbox" style="width:18px;height:18px"> Rimani collegato su questo dispositivo</label><button id="login">Accedi</button> <button id="signup">Crea account</button> <button id="forgot">Password dimenticata?</button><div id="otpPanel" hidden><p>Se hai ricevuto un codice di recupero via email, inseriscilo qui. Non serve aprire alcun collegamento.</p><input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice ricevuto via email"><button id="verifyCode">Verifica codice</button></div> <button id="logout" hidden>Esci</button><div id="resetPanel" hidden><p>Imposta una nuova password dopo aver aperto il collegamento ricevuto via email.</p><input id="newPassword" type="password" autocomplete="new-password" placeholder="Nuova password (almeno 8 caratteri)"><button id="savePassword">Salva nuova password</button></div><p class="muted">La registrazione può richiedere conferma via email.</p></section>
-<section id="cloud" hidden><h3>Prova invio fotografia</h3><input id="photo" type="file" accept="image/jpeg,image/*" capture="environment"><p><button id="upload">Invia fotografia di prova</button> <button id="refresh">Aggiorna galleria</button></p><p id="usage" class="muted"></p><p class="muted">Pulizia: al raggiungimento dell'80% della quota di riferimento (1 GiB), elimina le foto cloud più vecchie non preferite fino al 70%. La pulizia viene controllata dopo gli invii da questa pagina. Le foto locali non vengono toccate.</p><div class="grid" id="gallery"></div></section>
+<section id="cloud" hidden><h3>Prova invio fotografia</h3><input id="photo" type="file" accept="image/jpeg,image/*" capture="environment"><p><button id="upload">Invia fotografia di prova</button> <button id="refresh">Aggiorna galleria</button></p><p id="usage" class="muted"></p><p class="muted">Pulizia: al raggiungimento dell'80% della quota di riferimento (1 GiB), elimina le foto cloud più vecchie non preferite fino al 70%. La pulizia viene controllata dopo gli invii da questa pagina. Le foto locali non vengono toccate.</p><p class="muted">Ultime 30 foto visibili; “Elimina tutte” riguarda l’intero archivio cloud. Non modifica l’iPad.</p><div class="grid" id="gallery"></div></section>
 <section><h3>Simulazione pulizia (senza cancellare foto reali)</h3><p class="muted">Scenario fittizio: 850 MiB occupati su 1 GiB, una foto preferita. Premi per verificare l'ordine di eliminazione e la soglia del 70%. Non viene effettuata alcuna richiesta di cancellazione.</p><button id="simulate">Simula pulizia 80% → 70%</button><div id="simulation" class="status" aria-live="polite"></div></section>
 <section><div class="status" id="status" role="status">Accedi per iniziare il test.</div></section></main>
+<script src="birdcam-manage-v12.js"></script>
 <script>
 (()=>{'use strict';
 const base='https://dsvcawulshkzlalpkbnf.supabase.co',key='sb_publishable_p7cYRIZCdOOTrf2KhkYH8g_cqYK-aIu',bucket='birdcam-photos',quota=1024*1024*1024;
 const el=id=>document.getElementById(id),say=s=>el('status').textContent=s;
-let session=null;
+let session=null,manage=null;
 const sessionKey='birdcam_pixel_cloud_session_v1';
 function rememberSession(){
   if(session && el('keepLogged').checked){
@@ -25,7 +26,7 @@ function connectSession(){
   el('keepLogged').parentElement.hidden=true;
 }
 function disconnectSession(){
-  session=null;localStorage.removeItem(sessionKey);
+  session=null;if(manage)manage.reset();localStorage.removeItem(sessionKey);
   if(window.BirdCamPush)window.BirdCamPush.setAuth(null);
   el('cloud').hidden=true;el('logout').hidden=true;
   el('login').hidden=el('signup').hidden=false;
@@ -73,12 +74,12 @@ let removed=0;const t=await token();
 for(const p of candidates){if(used<=quota*.7)break;await call('/storage/v1/object/'+bucket,{method:'DELETE',headers:head(t,true),body:JSON.stringify({prefixes:[p.path]})});used-=p.size;removed++}
 say('Pulizia cloud: '+removed+' foto vecchie eliminate. Preferiti conservati.'+(used>quota*.7?' Spazio ancora alto: restano solo preferiti o file non eliminabili.':''))}
 async function gallery(){try{const photos=await list(),fav=await favourites();const used=photos.reduce((s,p)=>s+p.size,0);el('usage').textContent=photos.length+' fotografie · '+(used/1048576).toFixed(1)+' MiB nel tuo archivio BirdCam (non include gli altri progetti dell’organizzazione).';
-const root=el('gallery');root.replaceChildren();for(const p of photos.slice(-30).reverse()){
+const root=el('gallery');root.replaceChildren();const visible=photos.slice(-30).reverse();manage.begin(visible.map(p=>p.path));for(const p of visible){
 const t=await token(),r=await call('/storage/v1/object/sign/'+bucket+'/'+encodeURIComponent(p.path).replace(/%2F/g,'/'),{method:'POST',headers:head(t,true),body:JSON.stringify({expiresIn:600})});
 const j=await r.json();const url=base+'/storage/v1'+j.signedURL;const box=document.createElement('div');box.className='tile';const img=document.createElement('img');img.src=url;img.alt='Foto caricata';
 const info=document.createElement('div');info.className='muted';info.textContent=new Date(p.created_at).toLocaleString('it-IT')+' · '+(p.size/1048576).toFixed(1)+' MiB';
 const b=document.createElement('button');b.textContent=fav.has(p.path)?'★ Preferita':'☆ Preferita';b.onclick=async()=>{try{await favorite(p.path,!fav.has(p.path));say('Preferito aggiornato');await gallery()}catch(e){say(e.message)}};
-box.append(img,info,b);root.append(box)}
+box.append(img,info,b,manage.tile(p.path));root.append(box)}
 }catch(e){say('Galleria: '+e.message)}}
 async function upload(){try{const file=el('photo').files[0];if(!file)throw Error('Prima scegli o scatta una foto');if(file.size>20*1048576)throw Error('Foto oltre 20 MiB');const t=await token(),path=session.user.id+'/pixel_'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
 say('Caricamento in corso...');await call('/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{...head(t),'Content-Type':file.type||'image/jpeg','x-upsert':'false'},body:file});say('Foto inviata al cloud. Controllo spazio...');await cleanup();await gallery();say('Foto caricata e galleria aggiornata. La pulizia viene eseguita solo se si supera l’80%.')}catch(e){say('Invio: '+e.message)}}
@@ -151,6 +152,9 @@ async function inspectRecovery(){
    say('BirdCam aperta, ma non è stato trovato un codice di recupero. Richiedi una nuova email e apri il link originale.');
  }
 }
+const account=()=>session&&session.user.id;
+const removeOptions={account,list,favorites:favourites,erase:async(paths,user)=>{const t=await token();if(account()!==user)throw Error("Account cambiato");await call('/storage/v1/object/'+bucket,{method:'DELETE',headers:head(t,true),body:JSON.stringify({prefixes:paths})});},unfavorite:p=>favorite(p,false)};
+manage=window.BirdCamManage.controls({grid:el('gallery'),account,list,favorites:favourites,remove:(paths,user,protect)=>window.BirdCamManage.removeVerified(removeOptions,paths,user,protect),refresh:gallery,status:say});
 inspectRecovery();
 restoreSession();
 el('forgot').onclick=forgotPassword;el('verifyCode').onclick=verifyRecoveryCode;el('savePassword').onclick=resetPassword;
