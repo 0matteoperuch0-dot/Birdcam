@@ -2,7 +2,7 @@
 "use strict";
 function choose(items,mode,selected,fav,key){return items.filter(p=>mode==="all"||(mode==="nonfav"?!fav.has(key(p)):selected.has(key(p))));}
 function controls(o){
-  const root=document.createElement("div");root.className="actions";root.style.margin="12px 0";root.hidden=true;
+  const root=document.createElement("div");root.className="actions";root.style.margin="12px 0";root.hidden=true;root.style.display="none";
   const note=document.createElement("p");note.className="help";note.setAttribute("role","status");root.appendChild(note);
   let picked=new Set(),shown=[],owner=null,running=false;
   function button(label,fn,danger){const b=document.createElement("button");b.type="button";b.textContent=label;if(danger){b.className="danger";b.style.background="#722f32";b.style.color="#fff";}b.onclick=fn;root.appendChild(b);return b;}
@@ -32,7 +32,7 @@ function controls(o){
     }catch(e){message="Eliminazione non completata: "+e.message;try{await o.refresh();}catch(_){}}
     finally{running=false;paint();if(message)o.status(message);}
   }
-  return {begin(paths){const account=o.account();if(owner!==account){picked.clear();owner=account;}shown=paths;root.hidden=!account;paint();},reset(){picked.clear();shown=[];owner=null;root.hidden=true;paint();},tile(path){const label=document.createElement("label");label.style.display="block";const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-birdcam-path",path);check.checked=picked.has(path);check.onchange=()=>{if(running){check.checked=picked.has(path);return;}if(check.checked)picked.add(path);else picked.delete(path);paint();};label.appendChild(check);label.appendChild(document.createTextNode(" Seleziona"));return label;}};
+  return {begin(paths){const account=o.account();if(owner!==account){picked.clear();owner=account;}shown=paths;root.hidden=!account;root.style.display=account?"flex":"none";root.style.flexWrap="wrap";paint();},reset(){picked.clear();shown=[];owner=null;root.hidden=true;root.style.display="none";paint();},tile(path){const label=document.createElement("label");label.style.display="block";const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-birdcam-path",path);check.checked=picked.has(path);check.onchange=()=>{if(running){check.checked=picked.has(path);return;}if(check.checked)picked.add(path);else picked.delete(path);paint();};label.appendChild(check);label.appendChild(document.createTextNode(" Seleziona"));return label;}};
 }
 async function removeVerified(o,paths,account,protect){
   if(!account||o.account()!==account)throw Error("Account non valido.");
