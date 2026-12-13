@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BirdCam · Galleria Pixel 1.2.1</title>
+<title>BirdCam · Galleria Pixel 1.3</title>
 <style>body{font:16px system-ui;background:#0b1e17;color:#e9f3ea;margin:0;padding:16px}main{max-width:700px;margin:auto}section{background:#183226;padding:16px;border-radius:12px;margin:14px 0}button,input{font:inherit;padding:11px;border-radius:8px;margin:4px 0}button{background:#b4e9ad;color:#10261a;border:0}input{max-width:95%}input[type=email],input[type=password]{display:block;width:95%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:#0a2419;padding:7px;border-radius:8px}.tile img{width:100%;aspect-ratio:4/3;object-fit:cover}.tile button{font-size:13px;padding:8px}.muted{color:#c2d1c6;font-size:14px}.status{white-space:pre-wrap;overflow-wrap:anywhere}label[hidden]{display:none!important}
 .tile .photo-open{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;margin:0}
 .tile .photo-open img{display:block}
@@ -13,7 +13,7 @@
 #viewerImage{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;pointer-events:none;user-select:none;-webkit-user-drag:none}
 #viewerFeedback{min-height:20px;margin:0;padding:4px 12px 8px;font-size:13px;color:#d4e5d7;overflow-wrap:anywhere}
 </style></head>
-<body><main><h2>🐦 BirdCam · Galleria Pixel 1.2.1</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
+<body><main><h2>🐦 BirdCam · Galleria Pixel 1.3</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
 <section id="auth"><h3>Accesso privato</h3><input id="email" type="email" autocomplete="email" placeholder="Email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><label style="display:flex;align-items:center;gap:8px;margin:10px 0;max-width:100%"><input id="keepLogged" type="checkbox" style="width:18px;height:18px"> Rimani collegato su questo dispositivo</label><button id="login">Accedi</button> <button id="signup">Crea account</button> <button id="forgot">Password dimenticata?</button><div id="otpPanel" hidden><p>Se hai ricevuto un codice di recupero via email, inseriscilo qui. Non serve aprire alcun collegamento.</p><input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice ricevuto via email"><button id="verifyCode">Verifica codice</button></div> <button id="logout" hidden>Esci</button><div id="resetPanel" hidden><p>Imposta una nuova password dopo aver aperto il collegamento ricevuto via email.</p><input id="newPassword" type="password" autocomplete="new-password" placeholder="Nuova password (almeno 8 caratteri)"><button id="savePassword">Salva nuova password</button></div><p class="muted">La registrazione può richiedere conferma via email.</p></section>
 <section id="cloud" hidden><h3>Prova invio fotografia</h3><input id="photo" type="file" accept="image/jpeg,image/*" capture="environment"><p><button id="upload">Invia fotografia di prova</button> <button id="refresh">Aggiorna galleria</button></p><p id="usage" class="muted"></p><p class="muted">Pulizia: al raggiungimento dell'80% della quota di riferimento (1 GiB), elimina le foto cloud più vecchie non preferite fino al 70%. La pulizia viene controllata dopo gli invii da questa pagina. Le foto locali non vengono toccate.</p><p class="muted">Ultime 30 foto visibili; “Elimina tutte” riguarda l’intero archivio cloud. Non modifica l’iPad.</p><div class="grid" id="gallery"></div></section>
 <section><h3>Simulazione pulizia (senza cancellare foto reali)</h3><p class="muted">Scenario fittizio: 850 MiB occupati su 1 GiB, una foto preferita. Premi per verificare l'ordine di eliminazione e la soglia del 70%. Non viene effettuata alcuna richiesta di cancellazione.</p><button id="simulate">Simula pulizia 80% → 70%</button><div id="simulation" class="status" aria-live="polite"></div></section>
@@ -24,12 +24,12 @@
 <div class="viewerbar"><button id="viewerPrev" type="button" aria-label="Foto precedente">‹ Prec.</button><button id="viewerMinus" type="button" aria-label="Riduci zoom">−</button><button id="viewerReset" type="button" aria-label="Ripristina zoom">1×</button><button id="viewerPlus" type="button" aria-label="Aumenta zoom">+</button><button id="viewerNext" type="button" aria-label="Foto successiva">Succ. ›</button></div>
 <p id="viewerFeedback" role="status">Usa due dita per ingrandire. Scorri a zoom 1× per cambiare foto.</p>
 </div>
-<script src="birdcam-manage-v12.js"></script>
+<script src="birdcam-manage-v12.js"></script><script src="birdcam-remote-v13.js"></script>
 <script>
 (()=>{'use strict';
 const base='https://dsvcawulshkzlalpkbnf.supabase.co',key='sb_publishable_p7cYRIZCdOOTrf2KhkYH8g_cqYK-aIu',bucket='birdcam-photos',quota=1024*1024*1024;
 const el=id=>document.getElementById(id),say=s=>el('status').textContent=s;
-let session=null,manage=null;
+let session=null,manage=null,remote=null,refreshing=null;
 const sessionKey='birdcam_pixel_cloud_session_v1';
 function rememberSession(){
   if(session && el('keepLogged').checked){
@@ -38,12 +38,12 @@ function rememberSession(){
 }
 function connectSession(){
   if(window.BirdCamPush)window.BirdCamPush.setAuth(async()=>({token:await token(),userId:session.user.id}));
-  el('cloud').hidden=false;el('logout').hidden=false;
+  el('cloud').hidden=false;el('logout').hidden=false;if(remote)remote.show();
   el('login').hidden=el('signup').hidden=true;
   el('keepLogged').parentElement.hidden=true;
 }
 function disconnectSession(){
-  closeViewer();session=null;if(manage)manage.reset();localStorage.removeItem(sessionKey);
+  closeViewer();if(remote)remote.hide();session=null;if(manage)manage.reset();localStorage.removeItem(sessionKey);
   if(window.BirdCamPush)window.BirdCamPush.setAuth(null);
   el('cloud').hidden=true;el('logout').hidden=true;
   el('login').hidden=el('signup').hidden=false;
@@ -74,8 +74,7 @@ async function restoreSession(){
 }
 function head(token,json=false){const h={apikey:key,Authorization:'Bearer '+(token||key)};if(json)h['Content-Type']='application/json';return h}
 async function call(path,opts={}){const r=await fetch(base+path,opts);if(!r.ok){let message='HTTP '+r.status;try{const o=await r.json();message=o.msg||o.message||o.error_description||o.error||message}catch{}throw Error(message)}return r}
-async function token(){if(!session)throw Error('Effettua l’accesso');if(Date.now()<session.expires_at-60000)return session.access_token;
-const r=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:head(null,true),body:JSON.stringify({refresh_token:session.refresh_token})});const d=await r.json();session={...d,expires_at:Date.now()+d.expires_in*1000};rememberSession();return session.access_token}
+async function token(){if(!session)throw Error('Effettua l’accesso');if(Date.now()<session.expires_at-60000)return session.access_token;if(refreshing)return refreshing;const old=session;refreshing=(async()=>{const r=await call('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:head(null,true),body:JSON.stringify({refresh_token:old.refresh_token})});const d=await r.json();if(session!==old)throw Error('Sessione cambiata');session={...d,expires_at:Date.now()+d.expires_in*1000};rememberSession();return session.access_token;})();try{return await refreshing;}finally{refreshing=null;}}
 async function auth(signup){try{const email=el('email').value.trim(),password=el('password').value;if(!email||!password)throw Error('Inserisci email e password');say('Connessione...');const path=signup?('/auth/v1/signup?redirect_to='+encodeURIComponent(location.origin+'/Birdcam/cloud-test.html')):'/auth/v1/token?grant_type=password';
 const r=await call(path,{method:'POST',headers:head(null,true),body:JSON.stringify({email,password})});const d=await r.json();
 if(!d.access_token){say('Account creato: conferma la mail e poi premi Accedi.');return}
@@ -258,6 +257,7 @@ async function inspectRecovery(){
 const account=()=>session&&session.user.id;
 const removeOptions={account,list,favorites:favourites,erase:async(paths,user)=>{const t=await token();if(account()!==user)throw Error("Account cambiato");await call('/storage/v1/object/'+bucket,{method:'DELETE',headers:head(t,true),body:JSON.stringify({prefixes:paths})});},unfavorite:p=>favorite(p,false)};
 manage=window.BirdCamManage.controls({grid:el('gallery'),account,list,favorites:favourites,remove:(paths,user,protect)=>window.BirdCamManage.removeVerified(removeOptions,paths,user,protect),refresh:gallery,status:say});
+remote=window.BirdCamRemote.viewer({account,token,headers:head,request:call,refresh:gallery});
 initViewer();
 inspectRecovery();
 restoreSession();
