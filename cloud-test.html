@@ -1,12 +1,29 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BirdCam · Galleria Pixel 1.2</title>
-<style>body{font:16px system-ui;background:#0b1e17;color:#e9f3ea;margin:0;padding:16px}main{max-width:700px;margin:auto}section{background:#183226;padding:16px;border-radius:12px;margin:14px 0}button,input{font:inherit;padding:11px;border-radius:8px;margin:4px 0}button{background:#b4e9ad;color:#10261a;border:0}input{max-width:95%}input[type=email],input[type=password]{display:block;width:95%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:#0a2419;padding:7px;border-radius:8px}.tile img{width:100%;aspect-ratio:4/3;object-fit:cover}.tile button{font-size:13px;padding:8px}.muted{color:#c2d1c6;font-size:14px}.status{white-space:pre-wrap;overflow-wrap:anywhere}label[hidden]{display:none!important}</style></head>
-<body><main><h2>🐦 BirdCam · Galleria Pixel 1.2</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
+<title>BirdCam · Galleria Pixel 1.2.1</title>
+<style>body{font:16px system-ui;background:#0b1e17;color:#e9f3ea;margin:0;padding:16px}main{max-width:700px;margin:auto}section{background:#183226;padding:16px;border-radius:12px;margin:14px 0}button,input{font:inherit;padding:11px;border-radius:8px;margin:4px 0}button{background:#b4e9ad;color:#10261a;border:0}input{max-width:95%}input[type=email],input[type=password]{display:block;width:95%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:#0a2419;padding:7px;border-radius:8px}.tile img{width:100%;aspect-ratio:4/3;object-fit:cover}.tile button{font-size:13px;padding:8px}.muted{color:#c2d1c6;font-size:14px}.status{white-space:pre-wrap;overflow-wrap:anywhere}label[hidden]{display:none!important}
+.tile .photo-open{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;margin:0}
+.tile .photo-open img{display:block}
+#photoViewer[hidden]{display:none!important}
+#photoViewer{position:fixed;inset:0;z-index:9999;background:#07110e;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.viewerbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px}
+.viewerbar button{font-size:15px;min-height:44px;padding:8px 12px}
+.viewerbar button:disabled{opacity:.5}
+#viewerStage{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;user-select:none;background:#000}
+#viewerImage{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#viewerFeedback{min-height:20px;margin:0;padding:4px 12px 8px;font-size:13px;color:#d4e5d7;overflow-wrap:anywhere}
+</style></head>
+<body><main><h2>🐦 BirdCam · Galleria Pixel 1.2.1</h2><p class="muted">Pagina separata dalla fototrappola dell'iPad. Usa la fotocamera o scegli un JPEG. Non cambia l'app in funzione.</p>
 <section id="auth"><h3>Accesso privato</h3><input id="email" type="email" autocomplete="email" placeholder="Email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><label style="display:flex;align-items:center;gap:8px;margin:10px 0;max-width:100%"><input id="keepLogged" type="checkbox" style="width:18px;height:18px"> Rimani collegato su questo dispositivo</label><button id="login">Accedi</button> <button id="signup">Crea account</button> <button id="forgot">Password dimenticata?</button><div id="otpPanel" hidden><p>Se hai ricevuto un codice di recupero via email, inseriscilo qui. Non serve aprire alcun collegamento.</p><input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Codice ricevuto via email"><button id="verifyCode">Verifica codice</button></div> <button id="logout" hidden>Esci</button><div id="resetPanel" hidden><p>Imposta una nuova password dopo aver aperto il collegamento ricevuto via email.</p><input id="newPassword" type="password" autocomplete="new-password" placeholder="Nuova password (almeno 8 caratteri)"><button id="savePassword">Salva nuova password</button></div><p class="muted">La registrazione può richiedere conferma via email.</p></section>
 <section id="cloud" hidden><h3>Prova invio fotografia</h3><input id="photo" type="file" accept="image/jpeg,image/*" capture="environment"><p><button id="upload">Invia fotografia di prova</button> <button id="refresh">Aggiorna galleria</button></p><p id="usage" class="muted"></p><p class="muted">Pulizia: al raggiungimento dell'80% della quota di riferimento (1 GiB), elimina le foto cloud più vecchie non preferite fino al 70%. La pulizia viene controllata dopo gli invii da questa pagina. Le foto locali non vengono toccate.</p><p class="muted">Ultime 30 foto visibili; “Elimina tutte” riguarda l’intero archivio cloud. Non modifica l’iPad.</p><div class="grid" id="gallery"></div></section>
 <section><h3>Simulazione pulizia (senza cancellare foto reali)</h3><p class="muted">Scenario fittizio: 850 MiB occupati su 1 GiB, una foto preferita. Premi per verificare l'ordine di eliminazione e la soglia del 70%. Non viene effettuata alcuna richiesta di cancellazione.</p><button id="simulate">Simula pulizia 80% → 70%</button><div id="simulation" class="status" aria-live="polite"></div></section>
 <section><div class="status" id="status" role="status">Accedi per iniziare il test.</div></section></main>
+<div id="photoViewer" hidden role="dialog" aria-modal="true" aria-label="Fotografia a schermo intero">
+<div class="viewerbar"><button id="viewerClose" type="button" aria-label="Chiudi fotografia">✕ Chiudi</button><span id="viewerIndex" aria-live="polite"></span><button id="viewerSave" type="button">⬇ Salva originale</button></div>
+<div id="viewerStage"><img id="viewerImage" alt="Fotografia originale BirdCam" draggable="false"></div>
+<div class="viewerbar"><button id="viewerPrev" type="button" aria-label="Foto precedente">‹ Prec.</button><button id="viewerMinus" type="button" aria-label="Riduci zoom">−</button><button id="viewerReset" type="button" aria-label="Ripristina zoom">1×</button><button id="viewerPlus" type="button" aria-label="Aumenta zoom">+</button><button id="viewerNext" type="button" aria-label="Foto successiva">Succ. ›</button></div>
+<p id="viewerFeedback" role="status">Usa due dita per ingrandire. Scorri a zoom 1× per cambiare foto.</p>
+</div>
 <script src="birdcam-manage-v12.js"></script>
 <script>
 (()=>{'use strict';
@@ -26,7 +43,7 @@ function connectSession(){
   el('keepLogged').parentElement.hidden=true;
 }
 function disconnectSession(){
-  session=null;if(manage)manage.reset();localStorage.removeItem(sessionKey);
+  closeViewer();session=null;if(manage)manage.reset();localStorage.removeItem(sessionKey);
   if(window.BirdCamPush)window.BirdCamPush.setAuth(null);
   el('cloud').hidden=true;el('logout').hidden=true;
   el('login').hidden=el('signup').hidden=false;
@@ -73,13 +90,99 @@ const fav=await favourites(),candidates=photos.filter(x=>!fav.has(x.path)).sort(
 let removed=0;const t=await token();
 for(const p of candidates){if(used<=quota*.7)break;await call('/storage/v1/object/'+bucket,{method:'DELETE',headers:head(t,true),body:JSON.stringify({prefixes:[p.path]})});used-=p.size;removed++}
 say('Pulizia cloud: '+removed+' foto vecchie eliminate. Preferiti conservati.'+(used>quota*.7?' Spazio ancora alto: restano solo preferiti o file non eliminabili.':''))}
+
+let viewerPhotos=[],viewerPos=-1,viewerOwner=null,viewerLoad=0,zoom=1,panX=0,panY=0,pointers=new Map(),gesture=null,focusBefore=null,bodyOverflow="";
+function signPhoto(p){return token().then(async t=>{
+ if(!session||!p.path.startsWith(session.user.id+"/"))throw Error("Sessione non valida");
+ const r=await call('/storage/v1/object/sign/'+bucket+'/'+encodeURIComponent(p.path).replace(/%2F/g,'/'),{method:'POST',headers:head(t,true),body:JSON.stringify({expiresIn:600})});
+ const j=await r.json();if(!j.signedURL)throw Error("URL foto non disponibile");
+ return base+'/storage/v1'+j.signedURL;
+});}
+function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
+function applyZoom(){
+ const im=el('viewerImage'),stage=el('viewerStage');
+ const maxX=Math.max(0,(im.clientWidth*zoom-stage.clientWidth)/2),maxY=Math.max(0,(im.clientHeight*zoom-stage.clientHeight)/2);
+ panX=clamp(panX,-maxX,maxX);panY=clamp(panY,-maxY,maxY);
+ im.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+ el('viewerReset').textContent=zoom.toFixed(1).replace(/\.0$/,'')+'×';
+}
+function setZoom(next){zoom=clamp(next,1,8);if(zoom===1){panX=0;panY=0;}applyZoom();}
+function resetZoom(){zoom=1;panX=0;panY=0;pointers.clear();gesture=null;applyZoom();}
+function closeViewer(){
+ viewerLoad++;viewerPos=-1;viewerOwner=null;viewerPhotos=[];pointers.clear();gesture=null;
+ const v=el('photoViewer');if(!v.hidden){v.hidden=true;document.body.style.overflow=bodyOverflow;el('viewerImage').removeAttribute('src');if(focusBefore&&focusBefore.isConnected)focusBefore.focus();}
+ focusBefore=null;
+}
+function openViewer(photos,index){
+ if(!session)return;viewerPhotos=photos.slice();viewerOwner=session.user.id;
+ if(el('photoViewer').hidden){focusBefore=document.activeElement;bodyOverflow=document.body.style.overflow;document.body.style.overflow='hidden';el('photoViewer').hidden=false;el('viewerClose').focus();}
+ showViewerPhoto(index);
+}
+async function showViewerPhoto(index){
+ if(index<0||index>=viewerPhotos.length||!session||viewerOwner!==session.user.id)return;
+ viewerPos=index;const p=viewerPhotos[index],request=++viewerLoad;resetZoom();
+ const im=el('viewerImage');im.removeAttribute('src');el('viewerIndex').textContent=(index+1)+' / '+viewerPhotos.length;
+ el('viewerPrev').disabled=index===0;el('viewerNext').disabled=index===viewerPhotos.length-1;
+ el('viewerFeedback').textContent='Caricamento originale…';
+ try{
+ const u=await signPhoto(p);if(request!==viewerLoad)return;
+ im.onload=()=>{if(request===viewerLoad){applyZoom();el('viewerFeedback').textContent=im.naturalWidth+' × '+im.naturalHeight+' px · Due dita per zoom; scorri a 1× per cambiare foto.';}};
+ im.onerror=()=>{if(request===viewerLoad)el('viewerFeedback').textContent='Impossibile visualizzare la fotografia. Riprova.';};
+ im.src=u;
+ }catch(e){if(request===viewerLoad)el('viewerFeedback').textContent='Foto: '+e.message;}
+}
+function filename(p){const stamp=new Date(p.created_at);const d=isNaN(stamp.getTime())?'foto':stamp.toISOString().replace(/[:.]/g,'-');return 'BirdCam_'+d+'_'+p.name.replace(/[^a-zA-Z0-9._-]/g,'_');}
+async function saveOriginal(p,button,feedback){
+ if(!p||!session||!p.path.startsWith(session.user.id+"/"))return;
+ button.disabled=true;
+ try{
+ feedback('Download dell’originale…');const url=await signPhoto(p);const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ const blob=await response.blob();if(!blob.size)throw Error('File vuoto');
+ if(!session||!p.path.startsWith(session.user.id+"/"))throw Error('Sessione cambiata');
+ const local=URL.createObjectURL(blob),a=document.createElement('a');a.href=local;a.download=filename(p);a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(local),60000);
+ feedback('Download avviato. Cerca il JPEG nella cartella Download del dispositivo.');
+ }catch(e){feedback('Download non riuscito: '+e.message);}
+ finally{button.disabled=false;}
+}
+function initViewer(){
+ const st=el('viewerStage'),sayViewer=t=>el('viewerFeedback').textContent=t;
+ el('viewerClose').onclick=closeViewer;
+ el('viewerPrev').onclick=()=>showViewerPhoto(viewerPos-1);
+ el('viewerNext').onclick=()=>showViewerPhoto(viewerPos+1);
+ el('viewerPlus').onclick=()=>setZoom(zoom*1.5);
+ el('viewerMinus').onclick=()=>setZoom(zoom/1.5);
+ el('viewerReset').onclick=()=>setZoom(1);
+ el('viewerSave').onclick=()=>saveOriginal(viewerPhotos[viewerPos],el('viewerSave'),sayViewer);
+ function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+ st.addEventListener('pointerdown',e=>{
+  if(pointers.size>=2)return;st.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){const a=Array.from(pointers.values());gesture={type:'pinch',distance:Math.max(1,distance(a[0],a[1])),zoom};}
+  else gesture={type:'single',x:e.clientX,y:e.clientY,panX,panY,zoom};
+ });
+ st.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)||!gesture)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2&&gesture.type==='pinch'){const a=Array.from(pointers.values());setZoom(gesture.zoom*distance(a[0],a[1])/gesture.distance);}
+  else if(pointers.size===1&&gesture.type==='single'&&gesture.zoom>1){panX=gesture.panX+e.clientX-gesture.x;panY=gesture.panY+e.clientY-gesture.y;applyZoom();}
+ });
+ function finish(e,cancel){
+  if(!pointers.has(e.pointerId))return;const g=gesture;pointers.delete(e.pointerId);
+  if(!cancel&&g&&g.type==='single'&&g.zoom===1&&zoom===1&&!pointers.size){const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)>60&&Math.abs(dx)>1.4*Math.abs(dy))showViewerPhoto(viewerPos+(dx<0?1:-1));}
+  gesture=null;
+ }
+ st.addEventListener('pointerup',e=>finish(e,false));st.addEventListener('pointercancel',e=>finish(e,true));st.addEventListener('lostpointercapture',e=>finish(e,true));
+ st.addEventListener('dblclick',()=>setZoom(zoom>1?1:2));
+ window.addEventListener('resize',applyZoom);
+ document.addEventListener('keydown',e=>{if(el('photoViewer').hidden)return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')showViewerPhoto(viewerPos-1);else if(e.key==='ArrowRight')showViewerPhoto(viewerPos+1);});
+}
 async function gallery(){try{const photos=await list(),fav=await favourites();const used=photos.reduce((s,p)=>s+p.size,0);el('usage').textContent=photos.length+' fotografie · '+(used/1048576).toFixed(1)+' MiB nel tuo archivio BirdCam (non include gli altri progetti dell’organizzazione).';
-const root=el('gallery');root.replaceChildren();const visible=photos.slice(-30).reverse();manage.begin(visible.map(p=>p.path));for(const p of visible){
-const t=await token(),r=await call('/storage/v1/object/sign/'+bucket+'/'+encodeURIComponent(p.path).replace(/%2F/g,'/'),{method:'POST',headers:head(t,true),body:JSON.stringify({expiresIn:600})});
-const j=await r.json();const url=base+'/storage/v1'+j.signedURL;const box=document.createElement('div');box.className='tile';const img=document.createElement('img');img.src=url;img.alt='Foto caricata';
+const root=el('gallery');root.replaceChildren();const visible=photos.slice(-30).reverse();manage.begin(visible.map(p=>p.path));for(const [index,p] of visible.entries()){
+const url=await signPhoto(p);const box=document.createElement('div');box.className='tile';const img=document.createElement('img');img.src=url;img.alt='Apri fotografia a schermo intero';img.loading='lazy';
+const open=document.createElement('button');open.type='button';open.className='photo-open';open.setAttribute('aria-label','Ingrandisci fotografia');open.appendChild(img);open.onclick=()=>openViewer(visible,index);
+const save=document.createElement('button');save.type='button';save.textContent='⬇ Salva';save.onclick=()=>saveOriginal(p,save,say);
 const info=document.createElement('div');info.className='muted';info.textContent=new Date(p.created_at).toLocaleString('it-IT')+' · '+(p.size/1048576).toFixed(1)+' MiB';
 const b=document.createElement('button');b.textContent=fav.has(p.path)?'★ Preferita':'☆ Preferita';b.onclick=async()=>{try{await favorite(p.path,!fav.has(p.path));say('Preferito aggiornato');await gallery()}catch(e){say(e.message)}};
-box.append(img,info,b,manage.tile(p.path));root.append(box)}
+box.append(open,info,b,save,manage.tile(p.path));root.append(box)}
 }catch(e){say('Galleria: '+e.message)}}
 async function upload(){try{const file=el('photo').files[0];if(!file)throw Error('Prima scegli o scatta una foto');if(file.size>20*1048576)throw Error('Foto oltre 20 MiB');const t=await token(),path=session.user.id+'/pixel_'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
 say('Caricamento in corso...');await call('/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{...head(t),'Content-Type':file.type||'image/jpeg','x-upsert':'false'},body:file});say('Foto inviata al cloud. Controllo spazio...');await cleanup();await gallery();say('Foto caricata e galleria aggiornata. La pulizia viene eseguita solo se si supera l’80%.')}catch(e){say('Invio: '+e.message)}}
@@ -155,6 +258,7 @@ async function inspectRecovery(){
 const account=()=>session&&session.user.id;
 const removeOptions={account,list,favorites:favourites,erase:async(paths,user)=>{const t=await token();if(account()!==user)throw Error("Account cambiato");await call('/storage/v1/object/'+bucket,{method:'DELETE',headers:head(t,true),body:JSON.stringify({prefixes:paths})});},unfavorite:p=>favorite(p,false)};
 manage=window.BirdCamManage.controls({grid:el('gallery'),account,list,favorites:favourites,remove:(paths,user,protect)=>window.BirdCamManage.removeVerified(removeOptions,paths,user,protect),refresh:gallery,status:say});
+initViewer();
 inspectRecovery();
 restoreSession();
 el('forgot').onclick=forgotPassword;el('verifyCode').onclick=verifyRecoveryCode;el('savePassword').onclick=resetPassword;
