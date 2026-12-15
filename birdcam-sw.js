@@ -20,15 +20,21 @@ function logPush(stage, detail) {
     } catch (_) {resolve();}
   });
 }
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
 self.addEventListener("push", function(event) {
   event.waitUntil((async function(){
     await logPush("push-ricevuto", "Evento dal servizio push");
     try {
-      await self.registration.showNotification("🐦 BirdCam · Movimento rilevato", {
-        body:"È stata caricata una nuova fotografia. Tocca per aprire BirdCam.",
+      let payload={};try{payload=event.data?event.data.json():{};}catch(_){}
+      const test=payload.kind==="test";
+      const id=typeof payload.event_id==="string"&&/^motion_[a-z0-9_-]{1,100}$/.test(payload.event_id)?payload.event_id:null;
+      await self.registration.showNotification(test?"🔔 BirdCam · Notifica di prova":"🐦 BirdCam · Nuovo movimento rilevato", {
+        body:test?"Notifica di prova ricevuta.":"Nuova rilevazione dalla fototrappola. Tocca per aprire BirdCam.",
         data:{url:new URL("cloud-test.html",self.registration.scope).href},
-        tag:"birdcam-capture-"+Date.now(),
-        timestamp:Date.now()
+        tag:id?"birdcam-"+id:"birdcam-"+Date.now(),
+        renotify:false,
+        timestamp:Number.isFinite(payload.detected_at)?payload.detected_at:Date.now()
       });
       await logPush("notifica-richiamata", "showNotification completato");
     } catch(e) {
